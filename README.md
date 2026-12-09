@@ -66,8 +66,10 @@ Animacje działają w 24 fps i wyłączają się, gdy w GNOME animacje są wył�
 ## Instalacja
 
 ```sh
-git clone https://github.com/OppaiHacker/statsdeck ~/.local/share/statsdeck && ~/.local/share/statsdeck/install.sh
+git clone git@github.com:OppaiHacker/statsdeck.git ~/.local/share/statsdeck && ~/.local/share/statsdeck/install.sh
 ```
+
+Gdy repo jest prywatne, klonowanie wymaga klucza SSH z dostępem do repo. Gdy repo jest publiczne, działa też adres `https://github.com/OppaiHacker/statsdeck`.
 
 Instalator wykonuje te kroki:
 
