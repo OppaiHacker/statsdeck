@@ -1,0 +1,30 @@
+{
+  "monitor": "auto",
+  "layer": "top",
+  "exclusive": true,
+  "margin": 12,
+  "gap": 10,
+  "headerHeight": 50,
+  "rowHeight": 318,
+  "systemHeight": 240,
+  "locale": "pl_PL",
+  "colorsFile": "~/.config/ml4w/colors/colors.json",
+  "wallpaper": "",
+  "palette": {
+    "primary": "#39c5bb",
+    "primary_fixed": "#86cecb",
+    "primary_fixed_dim": "#39c5bb",
+    "on_primary": "#00201e",
+    "primary_container": "#137a7f",
+    "on_primary_container": "#c8fff8",
+    "secondary": "#86cecb",
+    "background": "#06191c",
+    "on_background": "#e0f7f5",
+    "surface": "#0b2226",
+    "on_surface": "#e0f7f5",
+    "surface_container": "#10292d",
+    "surface_container_high": "#15353a",
+    "outline_variant": "#2d5b5f",
+    "source_color": "#39c5bb"
+  }
+}
