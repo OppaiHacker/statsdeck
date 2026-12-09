@@ -3,7 +3,7 @@
 A hardware monitor deck for a second monitor on Hyprland, built with [Quickshell](https://quickshell.org).
 It sits across the top of the screen as a set of glass panels that refract the wallpaper behind them.
 
-![statsdeck](docs/deck.png)
+![statsdeck](docs/deck.gif)
 
 ## What it shows
 
@@ -17,16 +17,9 @@ It sits across the top of the screen as a set of glass panels that refract the w
 | Network | interface and address, download and upload rates with a chart, traffic today and this month (vnstat) |
 | Processes | task and thread counts, the top 6 processes by CPU, with their RAM |
 
-<p>
-  <img src="docs/cpu.png" width="49%">
-  <img src="docs/gpu.png" width="49%">
-</p>
-
-![memory, drives, network, processes](docs/system.png)
-
 ### AFK switch
 
-![AFK switch](docs/header-afk.png)
+![AFK switch](docs/header-afk.gif)
 
 While the switch is on, the computer does not dim, lock, turn off the screens or suspend.
 The switch takes the same logind lock as this terminal command:
