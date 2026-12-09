@@ -1,96 +1,94 @@
 # statsdeck
 
-Panel sprzętowy na drugi monitor dla Hyprlanda, napisany w [Quickshell](https://quickshell.org).
-Zajmuje górną część ekranu. Składa się z kilku szklanych płyt, które załamują tapetę pod spodem.
+A hardware monitor deck for a second monitor on Hyprland, built with [Quickshell](https://quickshell.org).
+It sits across the top of the screen as a set of glass panels that refract the wallpaper behind them.
 
 ![statsdeck](docs/deck.png)
 
-## Co pokazuje
+## What it shows
 
-| Część | Zawartość |
+| Part | Contents |
 |---|---|
-| Nagłówek | host, kernel, przełącznik AFK, zegar z datą, uptime, bateria słuchawek |
-| CPU | wskaźnik temperatury Tctl, obciążenie, CCD, średnie i szczytowe taktowanie, load average, wykres 3D obciążenia wątków z ostatnich 40 s, pasek taktowania każdego wątku |
-| GPU | temperatura rdzenia, obciążenie, animowany wentylator 3D, moc, VRAM, NVENC/NVDEC, zegary, P-state, PCIe, wykres obciążenia i mocy z 2 min |
-| Pamięć | RAM użyty / cache / wolny, zram/swap |
-| Dyski | każdy dysk NVMe: model, temperatura, punkt montowania, zajętość, odczyt i zapis na żywo |
-| Sieć | interfejs i adres, prędkość pobierania i wysyłania z wykresem, transfer z dziś i z bieżącego miesiąca (vnstat) |
-| Procesy | liczba zadań i wątków, 6 procesów z największym użyciem CPU, z RAM-em |
+| Header | hostname, kernel, AFK switch, clock and date, uptime, headset battery |
+| CPU | Tctl temperature gauge, load, CCD temperature, average and peak clock, load average, 3D chart of per-thread load over the last 40 s, per-thread clock bars |
+| GPU | core temperature, load, animated 3D fan, power, VRAM, NVENC/NVDEC, clocks, P-state, PCIe link, load and power chart over 2 min |
+| Memory | RAM used / cache / free, zram or swap |
+| Drives | every NVMe drive: model, temperature, mount point, usage, live read and write rates |
+| Network | interface and address, download and upload rates with a chart, traffic today and this month (vnstat) |
+| Processes | task and thread counts, the top 6 processes by CPU, with their RAM |
 
 <p>
   <img src="docs/cpu.png" width="49%">
   <img src="docs/gpu.png" width="49%">
 </p>
 
-![pamięć, dyski, sieć, procesy](docs/system.png)
+![memory, drives, network, processes](docs/system.png)
 
-### Przełącznik AFK
+### AFK switch
 
-![przełącznik AFK](docs/header-afk.png)
+![AFK switch](docs/header-afk.png)
 
-Gdy przełącznik jest włączony, komputer nie przyciemnia ekranu, nie blokuje go, nie wygasza monitorów i nie usypia się.
-Przełącznik używa tej samej blokady logind co komenda w terminalu:
+While the switch is on, the computer does not dim, lock, turn off the screens or suspend.
+The switch takes the same logind lock as this terminal command:
 
 ```sh
 systemd-inhibit --what=idle:sleep --why="AFK (panel)" sleep infinity
 ```
 
-hypridle i inne demony bezczynności respektują tę blokadę.
+hypridle and other idle daemons respect this lock.
 
-- Kliknięcie włącza blokadę bez limitu. Drugie kliknięcie ją wyłącza.
-- Strzałka obok otwiera wybór czasu: 30 min, 1 h, 2 h, 4 h albo bez limitu.
-- Stan pochodzi z systemu, nie z panelu. Panel widzi też blokadę uruchomioną w terminalu i może ją wyłączyć.
-- Blokada działa dalej po restarcie panelu. Blokada na czas kończy się sama.
+- A click turns the lock on with no time limit. A second click turns it off.
+- The arrow next to it opens time presets: 30 min, 1 h, 2 h, 4 h or no limit.
+- The state comes from the system, not from the deck. The deck also shows a lock started from a terminal and can end it.
+- The lock survives a deck restart. A timed lock ends by itself.
 
-## Skąd są dane
+## Where the data comes from
 
-Odczyt działa tylko wtedy, gdy panel jest widoczny. Co 2 s panel czyta pliki z `/proc` i `/sys` przez `FileView`, bez uruchamiania procesów.
+The deck reads data only while it is shown. Every 2 s it reads files in `/proc` and `/sys` through `FileView`, without starting processes.
 
-| Dane | Źródło | Co ile |
+| Data | Source | Interval |
 |---|---|---|
-| obciążenie CPU i wątków, przełączenia kontekstu | `/proc/stat` | 2 s |
-| taktowanie, model CPU | `/proc/cpuinfo` | 2 s |
-| pamięć, swap | `/proc/meminfo` | 2 s |
-| load, liczba wątków, uptime | `/proc/loadavg`, `/proc/uptime` | 2 s |
-| ruch sieciowy | `/proc/net/dev` | 2 s |
-| odczyt i zapis dysków | `/proc/diskstats` | 2 s |
-| temperatury | `/sys/class/hwmon` (`k10temp` Tctl/Tccd1, `coretemp` Package) i hwmon dysków NVMe | 2 s |
-| GPU | `nvidia-smi -lms 2000`, jeden długo działający proces | 2 s |
-| procesy | `top -b -d 2`, jeden długo działający proces | 2 s |
-| wykrywanie czujników i dysków, `df`, interfejs i IP, vnstat, governor i EPP | skrypt `sh` | 60 s |
-| bateria słuchawek | `headsetcontrol -b -o json` | 60 s |
+| CPU and per-thread load, context switches | `/proc/stat` | 2 s |
+| clocks, CPU model | `/proc/cpuinfo` | 2 s |
+| memory, swap | `/proc/meminfo` | 2 s |
+| load, thread count, uptime | `/proc/loadavg`, `/proc/uptime` | 2 s |
+| network traffic | `/proc/net/dev` | 2 s |
+| drive reads and writes | `/proc/diskstats` | 2 s |
+| temperatures | `/sys/class/hwmon` (`k10temp` Tctl/Tccd1, `coretemp` Package) and NVMe hwmon | 2 s |
+| GPU | `nvidia-smi -lms 2000`, one long-running process | 2 s |
+| processes | `top -b -d 2`, one long-running process | 2 s |
+| sensor and drive discovery, `df`, interface and IP, vnstat, governor and EPP | `sh` script | 60 s |
+| headset battery | `headsetcontrol -b -o json` | 60 s |
 
-`nvidia-smi` i `top` działają przez `setpriv --pdeathsig TERM`, więc kończą się razem z panelem.
-Animacje działają w 24 fps i wyłączają się, gdy w GNOME animacje są wyłączone (`org.gnome.desktop.interface enable-animations`).
+`nvidia-smi` and `top` run under `setpriv --pdeathsig TERM`, so they exit together with the deck.
+Animations run at 24 fps and stop when GNOME animations are off (`org.gnome.desktop.interface enable-animations`).
 
-## Instalacja
+## Install
 
 ```sh
-git clone git@github.com:OppaiHacker/statsdeck.git ~/.local/share/statsdeck && ~/.local/share/statsdeck/install.sh
+git clone https://github.com/OppaiHacker/statsdeck ~/.local/share/statsdeck && ~/.local/share/statsdeck/install.sh
 ```
 
-Gdy repo jest prywatne, klonowanie wymaga klucza SSH z dostępem do repo. Gdy repo jest publiczne, działa też adres `https://github.com/OppaiHacker/statsdeck`.
+The installer does these steps:
 
-Instalator wykonuje te kroki:
+1. Checks dependencies and warns about missing ones.
+2. Links the repo to `~/.config/quickshell/statsdeck`.
+3. Creates `~/.config/statsdeck/config.json` and asks which monitor gets the deck.
+4. Installs and starts the user service `statsdeck.service`, bound to `graphical-session.target`.
 
-1. Sprawdza zależności i ostrzega o brakujących.
-2. Linkuje repo do `~/.config/quickshell/statsdeck`.
-3. Tworzy `~/.config/statsdeck/config.json` i pyta, na którym monitorze ma być panel.
-4. Instaluje i uruchamia usługę użytkownika `statsdeck.service`, powiązaną z `graphical-session.target`.
+To pick the monitor without the question: `install.sh --monitor DP-2`.
+To uninstall: `~/.local/share/statsdeck/install.sh --uninstall`. Your `config.json` stays.
+To update: `git -C ~/.local/share/statsdeck pull && systemctl --user restart statsdeck`.
 
-Monitor można podać bez pytania: `install.sh --monitor DP-2`.
-Odinstalowanie: `~/.local/share/statsdeck/install.sh --uninstall`. Plik `config.json` zostaje.
-Aktualizacja: `git -C ~/.local/share/statsdeck pull && systemctl --user restart statsdeck`.
+To run it by hand: `qs -c statsdeck`.
 
-Ręczne uruchomienie: `qs -c statsdeck`.
+### Requirements
 
-### Wymagania
-
-- Hyprland lub inny kompozytor z wlr-layer-shell
-- `quickshell` (wersja 0.3 lub nowsza)
-- czcionki JetBrainsMono Nerd Font i Fira Sans
-- dla części GPU: karta NVIDIA z `nvidia-smi`
-- opcjonalnie: `vnstat` dla transferu dziennego i miesięcznego, `headsetcontrol` dla baterii słuchawek, `imagemagick` z `awww` lub `swww` dla szkła z tapetą
+- Hyprland or another compositor with wlr-layer-shell
+- `quickshell` 0.3 or newer
+- fonts JetBrainsMono Nerd Font and Fira Sans
+- for the GPU panel: an NVIDIA card with `nvidia-smi`
+- optional: `vnstat` for daily and monthly traffic, `headsetcontrol` for headset battery, `imagemagick` with `awww` or `swww` for the wallpaper behind the glass
 
 Arch:
 
@@ -98,55 +96,55 @@ Arch:
 pacman -S quickshell ttf-jetbrains-mono-nerd ttf-fira-sans vnstat imagemagick
 ```
 
-## Konfiguracja
+## Configuration
 
-Ustawienia są w pliku `~/.config/statsdeck/config.json`. Panel obserwuje ten plik, więc zmiany działają od razu, bez restartu.
-Brakujący klucz dostaje wartość domyślną. Pełny przykład jest w [config.example.json](config.example.json).
+Settings live in `~/.config/statsdeck/config.json`. The deck watches this file, so changes apply at once, without a restart.
+A missing key gets its default value. See [config.example.json](config.example.json) for a full example.
 
-| Klucz | Domyślnie | Opis |
+| Key | Default | Description |
 |---|---|---|
-| `monitor` | `"auto"` | nazwa wyjścia, np. `"DP-2"` (lista: `hyprctl monitors`); `"auto"` = każdy monitor oprócz największego, więc przy jednym monitorze panelu nie ma |
-| `layer` | `"top"` | warstwa layer-shell: `background`, `bottom`, `top`, `overlay` |
-| `exclusive` | `true` | rezerwuje miejsce, żeby okna nie wchodziły pod panel |
-| `margin` | `12` | odstęp od krawędzi ekranu (px) |
-| `gap` | `10` | odstęp między płytami (px) |
-| `headerHeight` | `50` | wysokość nagłówka |
-| `rowHeight` | `318` | wysokość płyt CPU i GPU |
-| `systemHeight` | `240` | wysokość dolnej płyty: pamięć, dyski, sieć, procesy |
-| `locale` | `"pl_PL"` | język daty i nazw miesięcy |
-| `colorsFile` | `"~/.config/ml4w/colors/colors.json"` | płaski JSON z kolorami Material (matugen); obserwowany, więc zmiana tapety zmienia kolory |
-| `wallpaper` | `""` | obraz za szkłem; pusty = bieżąca tapeta z `awww query` / `swww query` |
-| `palette` | Miku | kolory przypięte ponad `colorsFile`, np. `{"primary": "#39c5bb"}`; `{}` = tylko kolory z pliku |
+| `monitor` | `"auto"` | output name, e.g. `"DP-2"` (list them with `hyprctl monitors`); `"auto"` = every monitor except the largest, so a single-monitor setup gets no deck |
+| `layer` | `"top"` | layer-shell layer: `background`, `bottom`, `top`, `overlay` |
+| `exclusive` | `true` | reserve the space so windows do not go under the deck |
+| `margin` | `12` | gap to the screen edge (px) |
+| `gap` | `10` | gap between panels (px) |
+| `headerHeight` | `50` | header height |
+| `rowHeight` | `318` | height of the CPU and GPU panels |
+| `systemHeight` | `240` | height of the bottom panel: memory, drives, network, processes |
+| `locale` | `"pl_PL"` | language of the date and month names |
+| `colorsFile` | `"~/.config/ml4w/colors/colors.json"` | flat JSON of Material colors (matugen); watched, so a wallpaper change recolors the deck |
+| `wallpaper` | `""` | image behind the glass; empty = current wallpaper from `awww query` / `swww query` |
+| `palette` | Miku | colors pinned over `colorsFile`, e.g. `{"primary": "#39c5bb"}`; `{}` = colors from the file only |
 
-Całkowita wysokość panelu to `margin + headerHeight + gap + rowHeight + gap + systemHeight`. Szerokość jest zawsze równa szerokości monitora.
+Total deck height is `margin + headerHeight + gap + rowHeight + gap + systemHeight`. Width always equals the monitor width.
 
-Ponowne wczytanie kolorów i tapety, np. po zmianie tapety z poziomu skryptu:
+To reload colors and wallpaper, e.g. from a wallpaper script:
 
 ```sh
 qs -c statsdeck ipc call statsdeck reload
 ```
 
-## Układ plików
+## Files
 
 ```
-shell.qml                 wejście: ShellRoot ze StatsWindow i IPC
-StatsApp/Stats.qml        wszystkie odczyty i historia (singleton)
-StatsApp/StatsWindow.qml  okno i układ płyt
-StatsApp/AfkSwitch.qml    przełącznik AFK
-StatsApp/*.qml            Gauge, CoreScape (3D wątki), Fan3D, Spark, Meter, Island...
-CustomTheme/Config.qml    wczytywanie config.json
-CustomTheme/Theme.qml     kolory, tapeta, wybór największego ekranu
-CustomTheme/LiquidGlass.qml + shaders/   szkło (shader z gotowym .qsb)
-shared/icons/             ikony SVG
-install.sh                instalator
+shell.qml                 entry point: ShellRoot with StatsWindow and IPC
+StatsApp/Stats.qml        all readings and history (singleton)
+StatsApp/StatsWindow.qml  window and panel layout
+StatsApp/AfkSwitch.qml    AFK switch
+StatsApp/*.qml            Gauge, CoreScape (3D threads), Fan3D, Spark, Meter, Island...
+CustomTheme/Config.qml    config.json loader
+CustomTheme/Theme.qml     colors, wallpaper, largest-screen pick
+CustomTheme/LiquidGlass.qml + shaders/   glass (shader with prebuilt .qsb)
+shared/icons/             SVG icons
+install.sh                installer
 ```
 
-Jeśli zmienisz `liquidglass.frag`, skompiluj go ponownie:
+If you change `liquidglass.frag`, rebuild it:
 `qsb --qt6 -o CustomTheme/shaders/liquidglass.frag.qsb CustomTheme/shaders/liquidglass.frag`.
 
-## Ograniczenia
+## Limitations
 
-- Część GPU obsługuje tylko karty NVIDIA. Na AMD i Intelu jest pusta.
-- Temperatura CPU: AMD (`k10temp`) i Intel (`coretemp`).
-- Panel pokazuje tylko dyski NVMe.
-- Teksty interfejsu są po polsku.
+- The GPU panel supports NVIDIA cards only. On AMD and Intel it stays empty.
+- CPU temperature: AMD (`k10temp`) and Intel (`coretemp`).
+- The deck shows NVMe drives only.
+- UI text is in Polish.
