@@ -1,7 +1,5 @@
 import QtQuick
 
-// Horizontal bar. Optional second segment (level2) stacks after the first
-// in a paler accent, e.g. RAM used + cache.
 Rectangle {
     id: meter
     property real level: 0

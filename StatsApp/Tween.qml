@@ -1,7 +1,5 @@
 import QtQuick
 
-// Eased value stepped by the deck clock (Stats.frame, 24 fps) instead of a
-// vsync-driven Behavior. `value` eases toward `to`; with motion off it jumps.
 QtObject {
     id: tween
 
@@ -15,7 +13,6 @@ QtObject {
     Component.onCompleted: value = to
     onToChanged: start(value)
 
-    // Ease from `from` toward the current `to`.
     function start(from) {
         if (!Stats.motion || duration <= 0) {
             value = to

@@ -7,24 +7,13 @@ import Quickshell.Hyprland
 import Quickshell.Widgets
 import qs.CustomTheme
 
-// AFK switch in the deck header: keeps the PC awake (no dimming, lock, screen
-// off or suspend) with the same logind lock as ~/.local/bin/afk.
-//
-// The state lives in the system, not here. Every
-// `systemd-inhibit --what=idle:sleep --why=... sleep <time>` counts, so `afk`
-// run in a terminal shows up too. The panel starts its locks detached, so they
-// outlive a shell reload, and a timed lock ends by itself when its sleep does.
-//
-//   click             on until turned off / off
-//   chevron, right    island with time presets
 Item {
     id: afk
 
-    // ---------- state, read from ps ----------
     property bool on: false
-    property var pids: []            // systemd-inhibit pids of every AFK lock
-    property real since: 0           // start of the longest lock, ms epoch
-    property real total: Infinity    // its length in s
+    property var pids: []
+    property real since: 0
+    property real total: Infinity
     property real now: Date.now()
 
     readonly property bool timed: on && isFinite(total)
@@ -32,7 +21,7 @@ Item {
     readonly property real remain: timed ? Math.max(0, total - elapsed) : 0
     readonly property real frac: !on ? 0 : timed ? remain / total : 1
 
-    readonly property var presets: [["30 min", 1800], ["1 h", 3600], ["2 h", 7200], ["4 h", 14400], ["bez limitu", 0]]
+    readonly property var presets: [["30 min", 1800], ["1 h", 3600], ["2 h", 7200], ["4 h", 14400], ["no limit", 0]]
 
     function fmt(s) {
         if (s < 60)
@@ -42,7 +31,6 @@ Item {
     }
     function hhmm(ms) { return Qt.formatTime(new Date(ms), "HH:mm") }
 
-    // Compact form for the switch track: 59s, 42m, 1h05.
     function short(s) {
         const c = Math.ceil(s)
         if (c < 60)
@@ -51,14 +39,12 @@ Item {
         return m < 60 ? m + "m" : Math.floor(m / 60) + "h" + String(m % 60).padStart(2, "0")
     }
 
-    // Time left, rounded up to whole minutes above one minute.
     readonly property string leftText: fmt(remain < 60 ? Math.ceil(remain) : Math.ceil(remain / 60) * 60)
     readonly property string pillText: timed ? short(remain) : "∞"
-    readonly property string status: !on ? "wyłączone, usypia jak zwykle"
-        : timed ? "do " + hhmm(since + total * 1000) + " · jeszcze " + leftText
-        : "bez limitu · od " + fmt(elapsed)
+    readonly property string status: !on ? "off, sleeps as usual"
+        : timed ? "until " + hhmm(since + total * 1000) + " · " + leftText + " left"
+        : "no limit · on for " + fmt(elapsed)
 
-    // Label and outline keep their last value while they fade out.
     property string shownText: ""
     property real shownFrac: 1
     onPillTextChanged: if (on) shownText = pillText
@@ -72,7 +58,6 @@ Item {
     readonly property real onT: onTween.value
     Tween { id: openTween; to: afk.open ? 1 : 0; duration: 250 }
 
-    // Steam clock, stepped by the deck's 24 fps tick.
     property real phase: 0
     Connections {
         target: Stats
@@ -80,13 +65,10 @@ Item {
         function onFrame(dt) { afk.phase += dt }
     }
 
-    // ---------- commands ----------
     readonly property var lockCmd: ["systemd-inhibit", "--what=idle:sleep", "--why=AFK (panel)", "sleep"]
     property real actedAt: 0
     property real pollAt: 0
 
-    // Ends locks by killing their sleep: systemd-inhibit then exits and logind
-    // drops the lock. The comm check guards against a reused pid.
     function release(list) {
         if (list.length)
             Quickshell.execDetached(["sh", "-c",
@@ -94,7 +76,6 @@ Item {
                 "sh"].concat(list))
     }
 
-    // sec 0 = until turned off. Replaces running locks; the new one starts first.
     function start(sec) {
         const old = pids
         Quickshell.execDetached(lockCmd.concat([sec > 0 ? String(sec) : "infinity"]))
@@ -123,7 +104,7 @@ Item {
 
     function read(text) {
         if (pollAt < actedAt)
-            return                          // ps ran before the last click
+            return
         const unit = { "": 1, s: 1, m: 60, h: 3600, d: 86400 }
         const t = Date.now()
         let found = [], best = -1, bestSince = 0, bestTotal = Infinity
@@ -141,7 +122,6 @@ Item {
             }
         }
         pids = found
-        // etimes has 1 s steps: keep our own start time unless it is a new lock.
         if (found.length && (!on || bestTotal !== total || Math.abs(bestSince - since) > 2000)) {
             since = bestSince
             total = bestTotal
@@ -160,8 +140,6 @@ Item {
     Timer { id: repoll; interval: 600; onTriggered: poll.running = true }
     Timer { interval: 1000; running: afk.on; repeat: true; onTriggered: afk.now = Date.now() }
 
-    // ---------- parts ----------
-    // Cup with steam rising while on; still wisps when animations are off.
     component Cup: Item {
         id: cup
         property real size: 18
@@ -198,7 +176,6 @@ Item {
                 c.strokeStyle = cup.color
                 for (let i = 0; i < 3; i++) {
                     const x0 = s * (6 + 4 * i) / 24
-                    // Life of this wisp, 0..1, a third apart.
                     const u = Stats.motion ? (cup.phase / 1.8 + i / 3) % 1 : 0.5
                     const yb = rim - 1.5 - u * rise
                     c.globalAlpha = cup.t * (Stats.motion ? Math.sin(Math.PI * u) : 0.8)
@@ -217,8 +194,6 @@ Item {
         }
     }
 
-    // Switch track; t = 0 off .. 1 on. Optional labels sit in the free side
-    // of the track: offText right of the knob, onText left of it.
     component Toggle: Rectangle {
         id: tg
         property real t: 0
@@ -295,7 +270,6 @@ Item {
         }
     }
 
-    // ---------- pill ----------
     implicitWidth: pill.width
     implicitHeight: 30
 
@@ -310,8 +284,6 @@ Item {
 
         HoverHandler { id: pillHover; cursorShape: Qt.PointingHandCursor }
 
-        // Accent outline: whole while on, drains clockwise back to the top
-        // center as a timed lock runs out.
         Canvas {
             id: outline
             anchors.fill: parent
@@ -328,7 +300,6 @@ Item {
                 const s = 1.5, o = s / 2
                 const w = width - s, h = height - s, r = pill.radius - o
                 const q = Math.PI / 2 * r
-                // Lines [x0, y0, x1, y1] and corner arcs [cx, cy, start°].
                 const segs = [
                     [w / 2, 0, w - r, 0], [w - r, r, -90],
                     [w, r, w, h - r], [w - r, h - r, 0],
@@ -373,8 +344,6 @@ Item {
             }
         }
 
-        // Fixed width (the header is tight on the portrait screen): the time
-        // left lives in the switch track, "afk" while off.
         RowLayout {
             id: row
             anchors.verticalCenter: parent.verticalCenter
@@ -417,11 +386,8 @@ Item {
         }
     }
 
-    // ---------- island ----------
-    // Morphs out of the pill's top-left corner like the bar's timer island.
-    // Any click outside the island closes it (the island covers the pill).
     property bool open: false
-    property point at: Qt.point(0, 0)    // pill's top-left on screen
+    property point at: Qt.point(0, 0)
     onOpenChanged: if (open) {
         at = pill.mapToItem(null, 0, 0)
         poll.running = true
@@ -508,7 +474,7 @@ Item {
                         Layout.fillWidth: true
                         spacing: 2
                         Text {
-                            text: "Nie usypiaj"
+                            text: "Stay awake"
                             color: Stats.text
                             font.family: Stats.sans
                             font.pixelSize: 15
@@ -560,7 +526,7 @@ Item {
                 Text {
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
-                    text: "Bez przyciemniania, blokady, wygaszania i uśpienia. Komenda afk z terminalu też się tu pokazuje."
+                    text: "No dimming, lock, screen off or suspend. The afk command from a terminal shows up here too."
                     color: Stats.dim
                     font.family: Stats.sans
                     font.pixelSize: 11

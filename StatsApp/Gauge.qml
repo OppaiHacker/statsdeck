@@ -1,9 +1,6 @@
 import QtQuick
 import QtQuick.Shapes
 
-// 270° instrument gauge: static tick ring, animated value arc with a tip
-// marker, a warning zone, the reading in the middle and a sub value in the
-// opening at the bottom.
 Item {
     id: gauge
 
@@ -28,9 +25,8 @@ Item {
 
     readonly property real cx: width / 2
     readonly property real cy: height / 2
-    readonly property real r: width / 2 - 18          // value arc radius
+    readonly property real r: width / 2 - 18
 
-    // Tick ring: a major tick every 10 %, minors every 2 %.
     Canvas {
         id: ticks
         anchors.fill: parent
@@ -83,7 +79,6 @@ Item {
         }
     }
 
-    // Tip marker riding the end of the value arc.
     Item {
         anchors.fill: parent
         rotation: 135 + 270 * gauge.shown

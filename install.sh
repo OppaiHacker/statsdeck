@@ -1,8 +1,4 @@
 #!/usr/bin/env bash
-# statsdeck installer.
-#   ./install.sh                  link config, write config.json, start service
-#   ./install.sh --monitor DP-2   pick the monitor without asking
-#   ./install.sh --uninstall      stop service, remove link (config.json stays)
 set -euo pipefail
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -24,12 +20,15 @@ while [ $# -gt 0 ]; do
             [ -L "$link" ] && rm "$link"
             say "Removed. Settings kept in $conf"
             exit 0 ;;
-        -h|--help) sed -n '2,6p' "$0"; exit 0 ;;
+        -h|--help)
+            echo "usage: install.sh [--monitor NAME] [--uninstall]"
+            echo "  --monitor DP-2   put the deck on this output without asking"
+            echo "  --uninstall      stop the service and remove the link, config.json stays"
+            exit 0 ;;
         *) warn "unknown option: $1"; exit 1 ;;
     esac
 done
 
-# ---------- dependencies ----------
 qs="$(command -v qs || command -v quickshell || true)"
 [ -n "$qs" ] || { warn "quickshell is not installed (Arch: pacman -S quickshell)"; exit 1; }
 for tool in nvidia-smi vnstat headsetcontrol magick gsettings ip df top setpriv; do
@@ -38,7 +37,6 @@ done
 fc-list : family | grep -i "JetBrainsMono Nerd Font" >/dev/null || warn "font JetBrainsMono Nerd Font not found (ttf-jetbrains-mono-nerd)"
 fc-list : family | grep -i "Fira Sans" >/dev/null || warn "font Fira Sans not found (ttf-fira-sans)"
 
-# ---------- config link ----------
 mkdir -p "$(dirname "$link")"
 if [ -e "$link" ] && [ ! -L "$link" ]; then
     warn "$link exists and is not a link, leaving it alone"; exit 1
@@ -46,7 +44,6 @@ fi
 ln -sfn "$repo" "$link"
 say "Linked $link -> $repo"
 
-# ---------- settings ----------
 if [ ! -f "$conf" ]; then
     mkdir -p "$(dirname "$conf")"
     cp "$repo/config.example.json" "$conf"
@@ -72,7 +69,6 @@ EOF
     say "Monitor: $monitor"
 fi
 
-# ---------- autostart ----------
 mkdir -p "$(dirname "$unit")"
 cat > "$unit" <<EOF
 [Unit]

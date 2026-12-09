@@ -1,18 +1,9 @@
 import QtQuick
 
-// True liquid glass: a shader that lenses the backdrop at the rounded edge,
-// splits it into RGB, softens and tints it, and lights a specular rim.
-//
-// Default backdrop is the current wallpaper laid out like awww does (cover),
-// which is exactly what sits behind the bar and dock since windows never tile
-// under them. Pass `source` (a texture provider, e.g. ShaderEffectSource) to
-// refract something else.
 Item {
     id: g
 
     property real radius: 16
-    // Where this panel's top-left sits in backdrop pixels (screen coordinates
-    // for the wallpaper) and the backdrop's size.
     property point origin: Qt.point(0, 0)
     property size backdropSize: Qt.size(1, 1)
     property var source: wallSource
@@ -45,7 +36,6 @@ Item {
         live: false
         recursive: false
         width: 0; height: 0
-        // Re-grab once when the wallpaper finishes loading.
         Connections {
             target: wall
             function onStatusChanged() { if (wall.status === Image.Ready) wallSource.scheduleUpdate() }

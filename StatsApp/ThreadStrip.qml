@@ -1,7 +1,5 @@
 import QtQuick
 
-// One cell per CPU thread: a vertical load bar and the current clock in GHz.
-// The fastest thread's clock is highlighted.
 Row {
     id: strip
 

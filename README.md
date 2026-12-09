@@ -98,7 +98,7 @@ pacman -S quickshell ttf-jetbrains-mono-nerd ttf-fira-sans vnstat imagemagick
 
 ## Configuration
 
-Settings live in `~/.config/statsdeck/config.json`. The deck watches this file, so changes apply at once, without a restart.
+Settings live in `~/.config/statsdeck/config.json`. The deck watches this file, so changes apply at once, without a restart. A `layer` change recreates the window.
 A missing key gets its default value. See [config.example.json](config.example.json) for a full example.
 
 | Key | Default | Description |
@@ -111,7 +111,7 @@ A missing key gets its default value. See [config.example.json](config.example.j
 | `headerHeight` | `50` | header height |
 | `rowHeight` | `318` | height of the CPU and GPU panels |
 | `systemHeight` | `240` | height of the bottom panel: memory, drives, network, processes |
-| `locale` | `"pl_PL"` | language of the date and month names |
+| `locale` | `"en_US"` | language of the date and month names, e.g. `"pl_PL"` |
 | `colorsFile` | `"~/.config/ml4w/colors/colors.json"` | flat JSON of Material colors (matugen); watched, so a wallpaper change recolors the deck |
 | `wallpaper` | `""` | image behind the glass; empty = current wallpaper from `awww query` / `swww query` |
 | `palette` | Miku | colors pinned over `colorsFile`, e.g. `{"primary": "#39c5bb"}`; `{}` = colors from the file only |
@@ -147,4 +147,3 @@ If you change `liquidglass.frag`, rebuild it:
 - The GPU panel supports NVIDIA cards only. On AMD and Intel it stays empty.
 - CPU temperature: AMD (`k10temp`) and Intel (`coretemp`).
 - The deck shows NVMe drives only.
-- UI text is in Polish.

@@ -3,28 +3,27 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// User settings from ~/.config/statsdeck/config.json. Missing keys keep the
-// defaults below. The file is watched, so edits apply without a restart.
 Singleton {
     id: root
 
     readonly property string path: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/statsdeck/config.json"
 
     readonly property var defaults: ({
-        monitor: "auto",           // "auto" = every screen but the largest; or a connector name like "DP-2"
-        layer: "top",              // background | bottom | top | overlay
-        exclusive: true,           // reserve the space so windows do not go under the deck
+        monitor: "auto",
+        layer: "top",
+        exclusive: true,
         margin: 12,
         gap: 10,
         headerHeight: 50,
-        rowHeight: 318,            // CPU and GPU slabs
-        systemHeight: 240,         // memory, drives, network, processes
-        locale: "pl_PL",
+        rowHeight: 318,
+        systemHeight: 240,
+        locale: "en_US",
         colorsFile: "~/.config/ml4w/colors/colors.json",
-        wallpaper: "",             // image behind the glass; empty = ask awww / swww
-        palette: {}                // Material color keys pinned over colorsFile, e.g. {"primary": "#39c5bb"}
+        wallpaper: "",
+        palette: {}
     })
 
+    property bool ready: false
     property var user: ({})
     readonly property var cfg: Object.assign({}, defaults, user)
 
@@ -52,7 +51,11 @@ Singleton {
             } catch (e) {
                 console.warn("statsdeck: bad JSON in " + root.path + ": " + e)
             }
+            root.ready = true
         }
-        onLoadFailed: root.user = ({})
+        onLoadFailed: {
+            root.user = ({})
+            root.ready = true
+        }
     }
 }

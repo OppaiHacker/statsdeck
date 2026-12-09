@@ -4,16 +4,9 @@ import Quickshell
 import Quickshell.Io
 import qs.CustomTheme
 
-// Hardware readings and shared style for the stats deck.
-//
-// Sampling runs only while a deck window holds a reference (users > 0).
-// /proc and /sys are read with FileView, so a tick spawns no processes.
-// nvidia-smi and top run as long-lived streams wrapped in
-// `setpriv --pdeathsig TERM`, so they die together with qs.
 Singleton {
     id: root
 
-    // ---------- style ----------
     readonly property string mono: "JetBrainsMono Nerd Font"
     readonly property string sans: Theme.fontFamily
     readonly property color text: Theme.on_surface
@@ -22,11 +15,8 @@ Singleton {
     readonly property color accent: Theme.primary
     readonly property color accent2: Theme.tertiary
     readonly property color hot: "#e5484d"
-    // Follows the GNOME "enable animations" switch.
     property bool motion: true
 
-    // Deck animation clock: the fan, every tween and the slide-ins step on
-    // this tick instead of the monitor's 144 Hz vsync.
     readonly property int fps: 24
     signal frame(real dt)
     property real _lastFrame: 0
@@ -43,15 +33,13 @@ Singleton {
         }
     }
 
-    // ---------- lifecycle ----------
     property int users: 0
     readonly property bool active: users > 0
 
     readonly property int interval: 2000
-    readonly property int histLen: 60          // 2 min
-    readonly property int scapeDepth: 20       // 40 s of per-thread history
+    readonly property int histLen: 60
+    readonly property int scapeDepth: 20
 
-    // ---------- readings ----------
     property string host
     property string kernel
     property real uptime: 0
@@ -64,16 +52,16 @@ Singleton {
     property string cpuDriver
     property string governor
     property string epp
-    property real cpuTemp: -1                  // Tctl
-    property real ccdTemp: -1                  // Tccd1
-    property real cpuLoad: -1                  // %
-    property var coreLoads: []                 // 0..1 per thread
+    property real cpuTemp: -1
+    property real ccdTemp: -1
+    property real cpuLoad: -1
+    property var coreLoads: []
     property var coreMHz: []
-    property real ctxRate: 0                   // context switches / s
+    property real ctxRate: 0
 
-    property real memTotal: 0                  // bytes
+    property real memTotal: 0
     property real memUsed: 0
-    property real memCache: 0                  // reclaimable
+    property real memCache: 0
     property real memFree: 0
     property real swapTotal: 0
     property real swapUsed: 0
@@ -82,27 +70,25 @@ Singleton {
     property string gpuDriver
     property var gpu: null
 
-    property var drives: []                    // {dev, model, temp, read, write, mount, used, size}
+    property var drives: []
     property string iface
     property string ip
     property real netDown: 0
     property real netUp: 0
-    property var vnstat: null                  // {dayRx, dayTx, month, monthRx, monthTx}
+    property var vnstat: null
 
-    property var procs: []                     // {name, cpu, mem}
+    property var procs: []
 
     property int hsLevel: -1
     property bool hsCharging: false
 
-    // ---------- history ----------
     property var cpuHist: []
-    property var coreHist: []                  // oldest first, each = loads per thread
+    property var coreHist: []
     property var gpuHist: []
     property var gpuPowHist: []
     property var netDownHist: []
     property var netUpHist: []
 
-    // ---------- helpers ----------
     function push(arr, v, n) { return arr.concat([v]).slice(-n) }
     function avg(a) { return a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0 }
 
@@ -122,14 +108,13 @@ Singleton {
         return (d ? d + " d " : "") + h + " h " + m + " min"
     }
 
-    // ---------- sampling ----------
     property var _prevCpu: ({})
     property var _prevCtxt: null
     property var _prevNet: null
     property var _prevDisk: ({})
-    property var _tempPaths: []                // [{key, path}]
-    property var _driveInfo: []                // [{dev, model}]
-    property var _mounts: ({})                 // dev -> {mount, used, size}
+    property var _tempPaths: []
+    property var _driveInfo: []
+    property var _mounts: ({})
     property var _topList: []
     property bool _topReading: false
     property int _topFrames: 0
@@ -294,7 +279,6 @@ Singleton {
         }
     }
 
-    // Per-sensor temperature files, discovered by the slow sampler.
     Instantiator {
         id: temps
         model: root._tempPaths
@@ -332,7 +316,6 @@ Singleton {
         drives = out
     }
 
-    // Once a minute: sensor/drive discovery, mounts, address, vnstat, governor.
     Process {
         id: slow
         command: ["sh", "-c",
@@ -369,7 +352,6 @@ Singleton {
                     }
                     else if (f[0] === "df") {
                         const dev = f[1].replace("/dev/", "").replace(/p\d+$/, "")
-                        // First mount wins, but "/" beats everything.
                         if (!mounts[dev] || f[2] === "/")
                             mounts[dev] = { mount: f[2], used: +f[3], size: +f[4] }
                     }
@@ -401,7 +383,6 @@ Singleton {
         }
     }
 
-    // nvidia-smi streaming one CSV line every 2 s.
     Process {
         id: gpuStream
         command: ["setpriv", "--pdeathsig", "TERM", "--", "nvidia-smi",
@@ -428,14 +409,12 @@ Singleton {
     }
     Timer { id: gpuRetry; interval: 5000; onTriggered: if (root.active) gpuStream.running = true }
 
-    // top in batch mode; the first frame (averages since start) is skipped.
     Process {
         id: topStream
         command: ["setpriv", "--pdeathsig", "TERM", "--", "top", "-b", "-d", "2", "-o", "%CPU", "-e", "m", "-w", "512"]
         environment: ({ LC_ALL: "C" })
         stdout: SplitParser {
             onRead: data => {
-                // Blank lines between frames arrive glued to the next line.
                 const line = data.replace(/^\n+/, "")
                 if (line.startsWith("top -")) {
                     root._topFrames++
@@ -449,7 +428,7 @@ Singleton {
                     const f = line.trim().split(/\s+/)
                     if (f.length < 12) return
                     const name = f.slice(11).join(" ")
-                    if (name !== "top") root._topList.push({ name: name, cpu: +f[8] / (root.coreLoads.length || 1), mem: parseFloat(f[5]) * ({ k: 1 / 1048576, m: 1 / 1024, g: 1, t: 1024 }[f[5].slice(-1)] || 1 / 1024) })  // cpu: Irix % / threads, mem: RES in GiB
+                    if (name !== "top") root._topList.push({ name: name, cpu: +f[8] / (root.coreLoads.length || 1), mem: parseFloat(f[5]) * ({ k: 1 / 1048576, m: 1 / 1024, g: 1, t: 1024 }[f[5].slice(-1)] || 1 / 1024) })
                     if (root._topList.length >= 6) {
                         root.procs = root._topList
                         root._topReading = false

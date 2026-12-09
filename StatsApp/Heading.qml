@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
 
-// Section heading: icon, accent title, detail text and a dim right-side note.
 RowLayout {
     id: heading
     property string icon
@@ -23,19 +22,23 @@ RowLayout {
         font.family: Stats.sans
         font.pixelSize: 15
         font.bold: true
+        Layout.minimumWidth: implicitWidth
     }
     Text {
         text: heading.detail
         color: Stats.text
         font.family: Stats.sans
         font.pixelSize: 13
-        elide: Text.ElideRight
-        Layout.fillWidth: true
+        Layout.minimumWidth: implicitWidth
     }
     Text {
         text: heading.aside
         color: Stats.dim
         font.family: Stats.mono
         font.pixelSize: 11
+        elide: Text.ElideLeft
+        horizontalAlignment: Text.AlignRight
+        Layout.fillWidth: true
+        Layout.minimumWidth: 0
     }
 }

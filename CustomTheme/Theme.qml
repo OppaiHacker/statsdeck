@@ -1,17 +1,13 @@
 pragma Singleton
 import QtQuick
-import Quickshell 
-import Quickshell.Io 
+import Quickshell
+import Quickshell.Io
 
-QtObject { 
+QtObject {
     id: root
-    
-    // Static properties
+
     readonly property string fontFamily: "Fira Sans Semibold"
 
-    // Screen for the bar, dock and panels: the one with the most pixels.
-    // Hyprland monitor ids and Qt's primary follow connector order, which
-    // flips when cables are swapped, so pick by size instead.
     readonly property var primaryScreen: {
         let best = null
         for (const s of Quickshell.screens)
@@ -19,8 +15,7 @@ QtObject {
                 best = s
         return best
     }
-    
-    // Dynamic color properties
+
     property color background: "#1a1110"
     property color error: "#ffb4ab"
     property color error_container: "#93000a"
@@ -72,8 +67,6 @@ QtObject {
     property color tertiary_fixed: "#f9e0a6"
     property color tertiary_fixed_dim: "#dcc48c"
 
-    // Colors file (matugen / pywal style flat JSON of Material keys),
-    // watched so a wallpaper change recolors the deck.
     property var themeReader: FileView {
         id: reader
         path: Config.colorsFile
@@ -92,7 +85,6 @@ QtObject {
         }
     }
 
-    // Colors pinned in config.json ("palette") win over the colors file.
     function applyPalette() {
         for (var key in Config.palette)
             if (root.hasOwnProperty(key))
@@ -104,8 +96,6 @@ QtObject {
     }
     Component.onCompleted: applyPalette()
 
-    // Wallpaper the glass refracts: config "wallpaper", else what awww/swww
-    // shows. Converted to JPEG: Qt often has no WebP/AVIF plugin.
     property string wallpaper: ""
     property var wallpaperReader: Process {
         id: wallReader
@@ -121,7 +111,6 @@ QtObject {
         }
     }
     property var wallTimer: Timer {
-        // Waits for config.json, then reruns when its wallpaper changes.
         interval: 300
         running: true
         onTriggered: wallReader.running = true

@@ -1,15 +1,10 @@
 import QtQuick
 import qs.CustomTheme
 
-// GPU cooler fan seen at an angle: a shroud plate with depth, the rotor in
-// the tilted plane spinning at a rate tied to the real fan duty, and a still
-// hub. The rotor is painted once; spinning only changes its rotation.
 Item {
     id: fan
 
-    property real duty: 0                       // %
-    // deg/s. Saturates below 480 deg/s: at 24 fps a 9-blade rotor stepping
-    // more than half a blade gap per frame would appear to spin backwards.
+    property real duty: 0
     Tween { id: speedTween; to: 450 * (1 - Math.exp(-fan.duty / 30)); duration: 1800 }
     readonly property real speed: speedTween.value
 
@@ -26,7 +21,6 @@ Item {
             angle: 52
         }
 
-        // Shroud: stacked plates give it thickness.
         Repeater {
             model: 5
             Rectangle {
@@ -44,7 +38,6 @@ Item {
             }
         }
 
-        // Opening.
         Rectangle {
             anchors.centerIn: parent
             width: parent.width - 16
@@ -84,7 +77,6 @@ Item {
             }
         }
 
-        // Hub (does not spin).
         Rectangle {
             anchors.centerIn: parent
             width: rotor.width * 0.32
@@ -105,7 +97,6 @@ Item {
         }
     }
 
-    // Spins on the deck clock (24 fps); each step redraws the deck window.
     Connections {
         target: Stats
         enabled: Stats.motion && fan.visible && fan.speed > 1

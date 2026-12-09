@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Effects
 
-// Monochrome icon from shared/icons, recolored like the statusbar icons.
 Image {
     id: icon
     property string name

@@ -1,17 +1,15 @@
 import QtQuick
 
-// History graph: up to two series as smoothed lines over a soft area fill,
-// a faint grid, the newest point marked, and the scale top in the corner.
 Canvas {
     id: spark
 
     property var a: []
     property var b: []
-    property real maxA: 0              // 0 = auto
+    property real maxA: 0
     property real maxB: 0
     property color colA: Stats.accent
     property color colB: Stats.accent2
-    property string scaleLabel        // shown top-left, e.g. "100 %"
+    property string scaleLabel
 
     onAChanged: requestPaint()
     onBChanged: requestPaint()

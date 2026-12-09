@@ -1,18 +1,14 @@
 import QtQuick
 
-// Isometric 3D landscape of per-thread CPU load: threads run along the front
-// edge, time recedes into the back (newest in front). Each sample is painted
-// once; the slide-in of the new row only moves the finished picture, so the
-// animation itself repaints nothing.
 Item {
     id: scape
 
-    property var rows: []              // oldest first, each = loads 0..1 per thread
+    property var rows: []
 
     readonly property int depth: Stats.scapeDepth
     readonly property int n: rows.length ? rows[rows.length - 1].length : 16
-    readonly property real cw: width * 0.6 / n             // step along the thread axis
-    readonly property real tw: width * 0.36 / depth        // step along the time axis
+    readonly property real cw: width * 0.6 / n
+    readonly property real tw: width * 0.36 / depth
     readonly property real th: tw * 0.5
     readonly property real slope: 0.25
     readonly property real ox: 4
@@ -32,7 +28,6 @@ Item {
         bars.requestPaint()
     }
 
-    // Floor grid and axis labels (static).
     Canvas {
         id: floor
         anchors.fill: parent
@@ -66,13 +61,12 @@ Item {
             c.textAlign = "center"
             c.fillText("0", l0[0], l0[1] + 14)
             c.fillText(String(n - 1), l1[0], l1[1] + 14)
-            c.fillText("wątek", (l0[0] + l1[0]) / 2, (l0[1] + l1[1]) / 2 + 16)
+            c.fillText("thread", (l0[0] + l1[0]) / 2, (l0[1] + l1[1]) / 2 + 16)
             c.textAlign = "left"
             c.fillText("−" + (D * Stats.interval / 1000) + " s", lb[0] + 4, lb[1] - 4)
         }
     }
 
-    // 1 = picture shifted one row toward the viewer, 0 = in place.
     Tween { id: slide; to: 0; duration: 550 }
 
     Canvas {
@@ -108,8 +102,6 @@ Item {
                 c.fillStyle = fill
                 c.fill()
             }
-            // Back (old) to front (new); within a row low thread to high,
-            // because higher threads sit nearer the viewer.
             for (let k = Math.min(R - 1, D); k >= 0; k--) {
                 const row = rows[R - 1 - k]
                 const fade = Math.max(0, 1 - k / (D + 0.5))

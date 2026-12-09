@@ -1,22 +1,19 @@
 #version 440
-// Liquid glass: refracts (lenses) the backdrop near the rounded edge, splits
-// it into RGB a little (chromatic aberration), softens it, tints it, and adds
-// a specular rim lit from the top-left.
 layout(location = 0) in vec2 qt_TexCoord0;
 layout(location = 0) out vec4 fragColor;
 
 layout(std140, binding = 0) uniform buf {
     mat4 qt_Matrix;
     float qt_Opacity;
-    vec2 size;        // panel size, px
-    vec2 origin;      // panel top-left in backdrop px
-    vec2 backdropSize;// backdrop size, px
+    vec2 size;
+    vec2 origin;
+    vec2 backdropSize;
     float radius;
-    float bezel;      // width of the refracting edge band, px
-    float strength;   // max refraction offset, px
-    float aberration; // 0..1 fraction of the offset split between R and B
-    float blurRadius; // px
-    vec4 tint;        // rgb + amount
+    float bezel;
+    float strength;
+    float aberration;
+    float blurRadius;
+    vec4 tint;
     float specular;
 };
 layout(binding = 1) uniform sampler2D backdrop;
@@ -43,15 +40,14 @@ void main() {
     vec2 p = qt_TexCoord0 * size;
     vec2 c = p - half_;
     float r = min(radius, min(half_.x, half_.y));
-    float d = sdRoundRect(c, half_, r);              // < 0 inside
+    float d = sdRoundRect(c, half_, r);
     float alpha = 1.0 - smoothstep(-1.0, 0.5, d);
 
     vec2 e = vec2(1.0, 0.0);
     vec2 n = vec2(sdRoundRect(c + e.xy, half_, r) - sdRoundRect(c - e.xy, half_, r),
                   sdRoundRect(c + e.yx, half_, r) - sdRoundRect(c - e.yx, half_, r));
-    n = n / max(length(n), 1e-4);                    // outward normal
+    n = n / max(length(n), 1e-4);
 
-    // 0 in the flat middle, 1 at the edge; cubic so the lens curls at the rim.
     float t = clamp(1.0 + d / bezel, 0.0, 1.0);
     float bend = t * t * t * strength;
     vec2 base = origin + p;
@@ -62,7 +58,7 @@ void main() {
     col.b = blurred(base - n * bend * (1.0 - aberration)).b;
 
     col = mix(col, tint.rgb, tint.a);
-    col += t * t * 0.07;                             // light gathering in the bezel
+    col += t * t * 0.07;
 
     float rim = 1.0 - smoothstep(0.0, 2.5, -d);
     vec2 light = normalize(vec2(-0.55, -0.85));

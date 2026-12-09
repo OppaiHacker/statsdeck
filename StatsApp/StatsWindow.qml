@@ -4,14 +4,9 @@ import QtQuick
 import QtQuick.Layouts
 import qs.CustomTheme
 
-// Hardware deck: floating liquid-glass islands across the top of one
-// monitor. A header, CPU, GPU and a system strip with memory, drives,
-// network and processes. Placement and sizes come from Config.
 Scope {
     id: deck
 
-    // "auto": the first screen that is not the largest one (none on a
-    // single-monitor setup). Otherwise the screen with that connector name.
     readonly property var targetScreen: {
         for (const s of Quickshell.screens)
             if (Config.monitor === "auto" ? s !== Theme.primaryScreen : s.name === Config.monitor)
@@ -36,7 +31,6 @@ Scope {
         Text { text: lr.value; color: Stats.text; font.family: Stats.mono; font.pixelSize: 12 }
     }
 
-    // Big number with a small dim unit, for live rates.
     component Readout: Row {
         id: ro
         property string arrow
@@ -48,8 +42,17 @@ Scope {
         Text { text: ro.pair[1]; color: Stats.dim; font.family: Stats.mono; font.pixelSize: 11; y: 6 }
     }
 
+    property bool rebuilding: false
+    Connections {
+        target: Config
+        function onLayerChanged() {
+            deck.rebuilding = true
+            Qt.callLater(() => deck.rebuilding = false)
+        }
+    }
+
     LazyLoader {
-        active: deck.targetScreen !== null
+        active: Config.ready && deck.targetScreen !== null && !deck.rebuilding
 
         PanelWindow {
             id: win
@@ -71,21 +74,17 @@ Scope {
             readonly property int deckBottom: sysY + sysH
             readonly property size backdrop: Qt.size(width, deck.targetScreen ? deck.targetScreen.height : 1)
 
-            implicitHeight: deckBottom + 26          // room for the shadow
+            implicitHeight: deckBottom + 26
             exclusiveZone: Config.exclusive ? deckBottom + 2 : 0
 
             Component.onCompleted: Stats.users++
             Component.onDestruction: Stats.users--
 
-            // One wallpaper texture, laid out like awww (cover), refracted by
-            // every island.
             Image {
                 id: wall
                 width: win.backdrop.width
                 height: win.backdrop.height
                 source: Theme.wallpaper
-                // A third of the screen height: the upscale pre-blurs the backdrop
-                // so dense text on the big slabs stays readable.
                 sourceSize.height: Math.round(win.backdrop.height / 3)
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
@@ -107,7 +106,6 @@ Scope {
 
             SystemClock { id: clock; precision: SystemClock.Minutes }
 
-            // ================= header =================
             Island {
                 order: 0
                 x: win.m
@@ -128,7 +126,7 @@ Scope {
                     Text { text: "Linux " + Stats.kernel; color: Stats.dim; font.family: Stats.mono; font.pixelSize: 12 }
                     AfkSwitch {}
                     Item { Layout.fillWidth: true }
-                    Text { text: "działa " + Stats.dur(Stats.uptime); color: Stats.dim; font.family: Stats.mono; font.pixelSize: 12 }
+                    Text { text: "up " + Stats.dur(Stats.uptime); color: Stats.dim; font.family: Stats.mono; font.pixelSize: 12 }
                     Rectangle { implicitWidth: 1; implicitHeight: 18; color: Stats.faint; visible: Stats.hsLevel >= 0 }
                     RowLayout {
                         visible: Stats.hsLevel >= 0
@@ -146,7 +144,7 @@ Scope {
                             font.pixelSize: 13
                             font.bold: true
                         }
-                        Text { visible: Stats.hsCharging; text: "ładuje"; color: Stats.accent; font.family: Stats.sans; font.pixelSize: 11 }
+                        Text { visible: Stats.hsCharging; text: "charging"; color: Stats.accent; font.family: Stats.sans; font.pixelSize: 11 }
                     }
                 }
 
@@ -171,7 +169,6 @@ Scope {
                 }
             }
 
-            // ================= CPU =================
             Island {
                 order: 1
                 x: win.m
@@ -210,7 +207,7 @@ Scope {
                                 warn: 85
                                 caption: "Tctl"
                                 sub: Math.round(Math.max(0, Stats.cpuLoad)) + "%"
-                                subLabel: "obciążenie"
+                                subLabel: "load"
                             }
                             Field {
                                 Layout.fillWidth: true
@@ -221,13 +218,13 @@ Scope {
                             }
                             Field {
                                 Layout.fillWidth: true
-                                label: "Średnio"
+                                label: "Average"
                                 value: (Stats.avg(Stats.coreMHz) / 1000).toFixed(2)
                                 unit: "GHz"
                             }
                             Field {
                                 Layout.fillWidth: true
-                                label: "Szczyt"
+                                label: "Peak"
                                 value: (Stats.coreMHz.length ? Math.max(...Stats.coreMHz) / 1000 : 0).toFixed(2)
                                 unit: "GHz"
                             }
@@ -259,7 +256,6 @@ Scope {
                 }
             }
 
-            // ================= GPU =================
             Island {
                 order: 2
                 x: win.m + win.halfW + win.gap
@@ -299,14 +295,14 @@ Scope {
                                 Layout.alignment: Qt.AlignHCenter
                                 value: gpuCol.g ? gpuCol.g.temp : -1
                                 warn: 83
-                                caption: "rdzeń"
+                                caption: "core"
                                 sub: (gpuCol.g ? gpuCol.g.load : 0) + "%"
-                                subLabel: "obciążenie"
+                                subLabel: "load"
                             }
-                            Field { Layout.fillWidth: true; label: "Rdzeń"; value: gpuCol.g ? gpuCol.g.clock : "--"; unit: "MHz" }
-                            Field { Layout.fillWidth: true; label: "Pamięć"; value: gpuCol.g ? gpuCol.g.memClock : "--"; unit: "MHz" }
-                            Field { Layout.fillWidth: true; label: "Kontroler"; value: gpuCol.g ? gpuCol.g.memLoad : "--"; unit: "%" }
-                            Field { Layout.fillWidth: true; label: "Stan"; value: gpuCol.g ? gpuCol.g.pstate : "--" }
+                            Field { Layout.fillWidth: true; label: "Core"; value: gpuCol.g ? gpuCol.g.clock : "--"; unit: "MHz" }
+                            Field { Layout.fillWidth: true; label: "Memory"; value: gpuCol.g ? gpuCol.g.memClock : "--"; unit: "MHz" }
+                            Field { Layout.fillWidth: true; label: "Controller"; value: gpuCol.g ? gpuCol.g.memLoad : "--"; unit: "%" }
+                            Field { Layout.fillWidth: true; label: "State"; value: gpuCol.g ? gpuCol.g.pstate : "--" }
                             Item { Layout.fillHeight: true }
                         }
 
@@ -327,7 +323,7 @@ Scope {
                                     }
                                     Text {
                                         Layout.alignment: Qt.AlignHCenter
-                                        text: "wentylator " + (gpuCol.g ? gpuCol.g.fan : 0) + "%"
+                                        text: "fan " + (gpuCol.g ? gpuCol.g.fan : 0) + "%"
                                         color: Stats.dim
                                         font.family: Stats.mono
                                         font.pixelSize: 11
@@ -341,7 +337,7 @@ Scope {
 
                                     Field {
                                         Layout.fillWidth: true
-                                        label: "Moc"
+                                        label: "Power"
                                         value: gpuCol.g ? Math.round(gpuCol.g.power) + " / " + Math.round(gpuCol.g.limit) : "--"
                                         unit: "W"
                                     }
@@ -363,8 +359,8 @@ Scope {
                             RowLayout {
                                 Layout.fillWidth: true
                                 spacing: 12
-                                LegendRow { swatch: Stats.accent; label: "obciążenie" }
-                                LegendRow { swatch: Stats.accent2; label: "moc" }
+                                LegendRow { swatch: Stats.accent; label: "load" }
+                                LegendRow { swatch: Stats.accent2; label: "power" }
                                 Item { Layout.fillWidth: true }
                                 Text { text: "2 min"; color: Stats.dim; font.family: Stats.mono; font.pixelSize: 10 }
                             }
@@ -382,7 +378,6 @@ Scope {
                 }
             }
 
-            // ================= system =================
             Island {
                 order: 3
                 x: win.m
@@ -396,7 +391,6 @@ Scope {
                     anchors.fill: parent
                     spacing: 16
 
-                    // ---- memory ----
                     ColumnLayout {
                         id: memCol
                         readonly property real total: Math.max(1, Stats.memTotal)
@@ -406,7 +400,7 @@ Scope {
                         Layout.fillHeight: true
                         spacing: 6
 
-                        Heading { Layout.fillWidth: true; icon: "memory"; title: "Pamięć"; aside: Stats.sizeStr(Stats.memTotal) }
+                        Heading { Layout.fillWidth: true; icon: "memory"; title: "Memory"; aside: Stats.sizeStr(Stats.memTotal) }
                         RowLayout {
                             Layout.fillWidth: true
                             spacing: 6
@@ -420,7 +414,7 @@ Scope {
                             }
                             Text {
                                 Layout.alignment: Qt.AlignBaseline
-                                text: Stats.size(Stats.memUsed)[1] + " używane"
+                                text: Stats.size(Stats.memUsed)[1] + " used"
                                 color: Stats.dim
                                 font.family: Stats.sans
                                 font.pixelSize: 12
@@ -442,9 +436,9 @@ Scope {
                             level2: Stats.memCache / memCol.total
                             alert: Stats.memUsed / memCol.total > 0.9
                         }
-                        LegendRow { Layout.fillWidth: true; swatch: Stats.accent; label: "używane"; value: Stats.sizeStr(Stats.memUsed) }
+                        LegendRow { Layout.fillWidth: true; swatch: Stats.accent; label: "used"; value: Stats.sizeStr(Stats.memUsed) }
                         LegendRow { Layout.fillWidth: true; swatch: Qt.alpha(Stats.accent, 0.38); label: "cache"; value: Stats.sizeStr(Stats.memCache) }
-                        LegendRow { Layout.fillWidth: true; swatch: Stats.faint; label: "wolne"; value: Stats.sizeStr(Stats.memFree) }
+                        LegendRow { Layout.fillWidth: true; swatch: Stats.faint; label: "free"; value: Stats.sizeStr(Stats.memFree) }
                         Item { Layout.fillHeight: true }
                         Field {
                             Layout.fillWidth: true
@@ -462,16 +456,14 @@ Scope {
 
                     Divider {}
 
-                    // ---- drives ----
                     ColumnLayout {
                         Layout.preferredWidth: 245
                         Layout.maximumWidth: 245
                         Layout.fillHeight: true
                         spacing: 10
 
-                        Heading { Layout.fillWidth: true; icon: "drive"; title: "Dyski"; aside: Stats.drives.length + " × NVMe" }
+                        Heading { Layout.fillWidth: true; icon: "drive"; title: "Drives"; aside: Stats.drives.length + " × NVMe" }
                         Repeater {
-                            // Count-based model: delegates survive data updates.
                             model: Stats.drives.length
                             ColumnLayout {
                                 id: drive
@@ -524,7 +516,7 @@ Scope {
                                     Layout.fillWidth: true
                                     Text {
                                         readonly property var r: Stats.rate(drive.modelData.read)
-                                        text: "odczyt " + r[0] + " " + r[1]
+                                        text: "read " + r[0] + " " + r[1]
                                         color: Stats.dim
                                         font.family: Stats.mono
                                         font.pixelSize: 10
@@ -532,7 +524,7 @@ Scope {
                                     }
                                     Text {
                                         readonly property var w: Stats.rate(drive.modelData.write)
-                                        text: "zapis " + w[0] + " " + w[1]
+                                        text: "write " + w[0] + " " + w[1]
                                         color: Stats.dim
                                         font.family: Stats.mono
                                         font.pixelSize: 10
@@ -545,14 +537,13 @@ Scope {
 
                     Divider {}
 
-                    // ---- network ----
                     ColumnLayout {
                         Layout.preferredWidth: 240
                         Layout.maximumWidth: 240
                         Layout.fillHeight: true
                         spacing: 6
 
-                        Heading { Layout.fillWidth: true; icon: "network"; title: "Sieć"; detail: Stats.iface; aside: Stats.ip }
+                        Heading { Layout.fillWidth: true; icon: "network"; title: "Network"; detail: Stats.iface; aside: Stats.ip }
                         RowLayout {
                             Layout.fillWidth: true
                             Readout { arrow: "↓"; pair: Stats.rate(Stats.netDown) }
@@ -572,13 +563,13 @@ Scope {
                         }
                         Field {
                             Layout.fillWidth: true
-                            label: "dziś"
+                            label: "today"
                             value: Stats.vnstat ? "↓ " + Stats.sizeStr(Stats.vnstat.dayRx) + "  ↑ " + Stats.sizeStr(Stats.vnstat.dayTx) : "--"
                             valueSize: 12
                         }
                         Field {
                             Layout.fillWidth: true
-                            label: Stats.vnstat ? Qt.locale(Config.locale).standaloneMonthName(parseInt(Stats.vnstat.month.split("-")[1]) - 1) : "miesiąc"
+                            label: Stats.vnstat ? Qt.locale(Config.locale).standaloneMonthName(parseInt(Stats.vnstat.month.split("-")[1]) - 1) : "month"
                             value: Stats.vnstat ? "↓ " + Stats.sizeStr(Stats.vnstat.monthRx) + "  ↑ " + Stats.sizeStr(Stats.vnstat.monthTx) : "--"
                             valueSize: 12
                         }
@@ -586,7 +577,6 @@ Scope {
 
                     Divider {}
 
-                    // ---- processes ----
                     ColumnLayout {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
@@ -595,8 +585,8 @@ Scope {
                         Heading {
                             Layout.fillWidth: true
                             icon: "activity"
-                            title: "Procesy"
-                            aside: Stats.tasks + " · " + Stats.threads + " wątków"
+                            title: "Processes"
+                            aside: Stats.tasks + " · " + Stats.threads + " threads"
                         }
                         RowLayout {
                             Layout.fillWidth: true
@@ -616,7 +606,6 @@ Scope {
                                 Layout.fillWidth: true
                                 implicitHeight: 22
 
-                                // Row background doubles as a CPU bar.
                                 Rectangle {
                                     anchors.left: parent.left
                                     anchors.verticalCenter: parent.verticalCenter

@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
 
-// Label on the left, value with a smaller dim unit on the right.
 RowLayout {
     id: field
     property string label
