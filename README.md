@@ -19,7 +19,7 @@ It sits across the top of the screen as a set of glass panels that refract the w
 
 ### AFK switch
 
-![AFK switch](docs/header-afk.gif)
+![AFK switch](docs/afk.gif)
 
 While the switch is on, the computer does not dim, lock, turn off the screens or suspend.
 The switch takes the same logind lock as this terminal command:
