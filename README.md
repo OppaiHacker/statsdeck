@@ -69,7 +69,7 @@ The installer does these steps:
 3. Creates `~/.config/statsdeck/config.json` and asks which monitor gets the deck.
 4. Installs and starts the user service `statsdeck.service`, bound to `graphical-session.target`.
 
-To pick the monitor without the question: `install.sh --monitor DP-2`.
+With three or more monitors, pick one by name. To move the deck later, run `install.sh` again: it lists your monitors, shows the current one and keeps it on Enter. Your other settings stay. Without the question: `install.sh --monitor DP-2`. You can also edit `"monitor"` in `config.json`, and the deck moves at once.
 To uninstall: `~/.local/share/statsdeck/install.sh --uninstall`. Your `config.json` stays.
 To update: `git -C ~/.local/share/statsdeck pull && systemctl --user restart statsdeck`.
 
@@ -96,7 +96,7 @@ A missing key gets its default value. See [config.example.json](config.example.j
 
 | Key | Default | Description |
 |---|---|---|
-| `monitor` | `"auto"` | output name, e.g. `"DP-2"` (list them with `hyprctl monitors`); `"auto"` = every monitor except the largest, so a single-monitor setup gets no deck |
+| `monitor` | `"auto"` | output name, e.g. `"DP-2"` (list them with `hyprctl monitors`); `"auto"` = the first monitor that is not the largest, so a single-monitor setup gets no deck |
 | `layer` | `"top"` | layer-shell layer: `background`, `bottom`, `top`, `overlay` |
 | `exclusive` | `true` | reserve the space so windows do not go under the deck |
 | `margin` | `12` | gap to the screen edge (px) |

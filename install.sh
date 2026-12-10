@@ -47,16 +47,21 @@ say "Linked $link -> $repo"
 if [ ! -f "$conf" ]; then
     mkdir -p "$(dirname "$conf")"
     cp "$repo/config.example.json" "$conf"
-    if [ -z "$monitor" ] && [ -t 0 ] && command -v hyprctl >/dev/null; then
-        mapfile -t mons < <(hyprctl monitors -j | python3 -c 'import json,sys
-for m in json.load(sys.stdin): print(m["name"], f"{m[\"width\"]}x{m[\"height\"]}", m["description"])')
-        echo "Which monitor gets the deck?"
-        echo "  0) auto (every monitor but the largest)"
-        for i in "${!mons[@]}"; do echo "  $((i + 1))) ${mons[$i]}"; done
-        read -rp "Number [0]: " n
-        [ -n "${n:-}" ] && [ "$n" -gt 0 ] 2>/dev/null && monitor="${mons[$((n - 1))]%% *}"
-    fi
     say "Wrote $conf"
+fi
+if [ -z "$monitor" ] && [ -t 0 ] && command -v hyprctl >/dev/null; then
+    current="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("monitor", "auto"))' "$conf")"
+    mapfile -t mons < <(hyprctl monitors -j | python3 -c 'import json,sys
+for m in json.load(sys.stdin): print(m["name"], "%dx%d" % (m["width"], m["height"]), m["description"])')
+    echo "Which monitor gets the deck? Now: $current"
+    echo "  0) auto (first monitor that is not the largest)"
+    for i in "${!mons[@]}"; do echo "  $((i + 1))) ${mons[$i]}"; done
+    read -rp "Number, Enter keeps $current: " n
+    if [ "${n:-}" = 0 ]; then
+        monitor=auto
+    elif [ -n "${n:-}" ] && [ "$n" -gt 0 ] 2>/dev/null && [ "$n" -le "${#mons[@]}" ]; then
+        monitor="${mons[$((n - 1))]%% *}"
+    fi
 fi
 if [ -n "$monitor" ]; then
     python3 - "$conf" "$monitor" <<'EOF'
